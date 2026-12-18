@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EditLab</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff5a36'/><path d='M12 9l11 7-11 7z' fill='white'/></svg>" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo">▶</span> EditLab <small>ekip içi yapay zeka edit aracı</small></div>
+    <nav class="tabs">
+      <button data-tab="prompt" class="active">1 · Prompt Asistanı</button>
+      <button data-tab="edit">2 · Edit</button>
+      <button data-tab="sub">3 · Altyazı</button>
+      <button data-tab="settings">Ayarlar</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- PROMPT -->
+    <section id="tab-prompt" class="tab active">
+      <div class="grid2">
+        <div class="card">
+          <h2>Ne istiyorsun? <span class="muted">Türkçe yaz, İngilizce promptu o hazırlasın</span></h2>
+          <label>Açıklama</label>
+          <textarea id="p-desc" rows="5" placeholder="Örn: Kafenin vitrinindeki pastaları yavaşça yaklaşarak göster, sıcak ışık olsun, sonunda logo görünsün. Reels için."></textarea>
+
+          <label>Referans görseller <span class="muted">(isteğe bağlı, en fazla 4, yapay zeka bakıp tarif eder)</span></label>
+          <input type="file" id="p-imgs" accept="image/*" multiple />
+          <div id="p-thumbs" class="thumbs"></div>
+
+          <div class="row3">
+            <div><label>Üretim türü</label>
+              <select id="p-mode">
+                <option value="image-to-video">Fotoğraftan video</option>
+                <option value="text-to-video">Yazıdan video</option>
+                <option value="video-to-video">Videoyu yeniden yorumla</option>
+                <option value="image">Fotoğraf / görsel üret</option>
+              </select></div>
+            <div><label>Süre</label>
+              <select id="p-dur"><option>5 sn</option><option selected>10 sn</option><option>15 sn</option></select></div>
+            <div><label>Oran</label>
+              <select id="p-ratio"><option selected>9:16 (Reels/TikTok)</option><option>16:9 (YouTube)</option><option>1:1 (Kare)</option><option>4:5 (Instagram gönderi)</option></select></div>
+          </div>
+          <div class="row3">
+            <div><label>Tarz</label>
+              <select id="p-style"><option>Sinematik</option><option>Reklam / ürün</option><option>Gerçekçi, telefon çekimi gibi</option><option>Lüks</option><option>Enerjik sosyal medya</option><option>Belgesel</option></select></div>
+            <div><label>Kamera</label>
+              <select id="p-cam"><option>Yapay zeka seçsin</option><option>Yavaş yaklaşma (push-in)</option><option>Etrafında dönme (orbit)</option><option>Drone, yukarıdan</option><option>Elde kamera</option><option>Sabit</option><option>Yana kayma (tracking)</option></select></div>
+            <div><label>Işık</label>
+              <select id="p-light"><option>Yapay zeka seçsin</option><option>Sıcak, altın saat</option><option>Gündüz doğal</option><option>Gece neon</option><option>Stüdyo</option><option>Loş, dramatik</option></select></div>
+          </div>
+
+          <div class="actions">
+            <button id="p-go" class="primary">✨ Promptu yaz</button>
+            <button id="p-gpt" class="ghost" title="Gemini anahtarı yoksa: ChatGPT'ye yapıştırılacak hazır metni kopyalar">ChatGPT için kopyala</button>
+          </div>
+          <p id="p-status" class="status"></p>
+        </div>
+
+        <div class="card">
+          <h2>Sonuç</h2>
+          <div id="p-out" class="empty">Prompt burada çıkacak. Kopyalayıp kullandığınız video sitesine yapıştırın.</div>
+          <h3>Geçmiş</h3>
+          <ul id="p-hist" class="hist"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDIT -->
+    <section id="tab-edit" class="tab">
+      <div class="grid2">
+        <div class="card">
+          <h2>Klipler <span class="muted">sırayla birleştirilir</span></h2>
+          <input type="file" id="e-files" accept="video/*,image/*" multiple />
+          <ul id="e-clips" class="clips"></ul>
+
+          <h3>Ayarlar</h3>
+          <div class="row3">
+            <div><label>Oran</label>
+              <select id="e-ratio"><option value="orig">İlk klip gibi</option><option value="9:16" selected>9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option><option value="4:5">4:5</option></select></div>
+            <div><label>Sığdırma</label>
+              <select id="e-fit"><option value="fill">Kırp, doldur</option><option value="blur">Bulanık arka plan</option></select></div>
+            <div><label>Yakınlaştırma <b id="e-zoomv">1.00×</b></label>
+              <input type="range" id="e-zoom" min="1" max="1.6" step="0.05" value="1" /></div>
+          </div>
+          <div class="row3">
+            <div><label>Çözünürlük (kısa kenar)</label>
+              <select id="e-res"><option>480</option><option selected>720</option><option>1080</option></select></div>
+            <div><label>FPS</label>
+              <select id="e-fps"><option>24</option><option selected>30</option><option>60</option></select></div>
+            <div><label>Fotoğraf süresi (sn)</label>
+              <input type="number" id="e-imgdur" value="3" min="1" max="20" step="0.5" /></div>
+          </div>
+          <label class="check"><input type="checkbox" id="e-silence" /> Sessiz / boş kısımları otomatik at</label>
+          <div class="row3" id="e-silopts">
+            <div><label>Sessizlik eşiği (dB)</label><input type="number" id="e-sildb" value="-35" /></div>
+            <div><label>En az süre (sn)</label><input type="number" id="e-silmin" value="0.6" step="0.1" /></div>
+            <div></div>
+          </div>
+
+          <h3>Müzik <span class="muted">(isteğe bağlı)</span></h3>
+          <input type="file" id="e-music" accept="audio/*" />
+          <div class="row3">
+            <div><label>Müzik sesi <b id="e-mvolv">30%</b></label><input type="range" id="e-mvol" min="0" max="1" step="0.05" value="0.3" /></div>
+            <div><label>Klip sesi <b id="e-cvolv">100%</b></label><input type="range" id="e-cvol" min="0" max="1.5" step="0.05" value="1" /></div>
+            <div></div>
+          </div>
+
+          <div class="actions">
+            <button id="e-go" class="primary">🎬 Videoyu oluştur</button>
+          </div>
+          <div class="progress"><div id="e-bar"></div></div>
+          <p id="e-status" class="status"></p>
+          <details><summary>İşlem kaydı</summary><pre id="e-log" class="log"></pre></details>
+        </div>
+
+        <div class="card">
+          <h2>Önizleme / Sonuç</h2>
+          <video id="e-prev" controls playsinline></video>
+          <div id="e-trim" class="trim hidden">
+            <p class="muted">Seçili klip: <b id="e-trimname"></b></p>
+            <div class="row3">
+              <div><label>Başlangıç (sn)</label><input type="number" id="e-ss" step="0.1" min="0" /></div>
+              <div><label>Bitiş (sn)</label><input type="number" id="e-to" step="0.1" min="0" /></div>
+              <div class="btncol"><button id="e-setss" class="ghost">Şu an = başlangıç</button><button id="e-setto" class="ghost">Şu an = bitiş</button></div>
+            </div>
+          </div>
+          <div id="e-result" class="hidden">
+            <div class="actions">
+              <a id="e-dl" class="primary btn" download="editlab.mp4">⬇ İndir</a>
+              <button id="e-tosub" class="ghost">Altyazı ekle →</button>
+            </div>
+          </div>
+          <p class="muted small">Her şey tarayıcında işlenir, dosyalar hiçbir yere yüklenmez. Kısa kliplerde (1-3 dk) en iyi sonucu verir.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUBTITLE -->
+    <section id="tab-sub" class="tab">
+      <div class="grid2">
+        <div class="card">
+          <h2>Otomatik Türkçe altyazı</h2>
+          <input type="file" id="s-file" accept="video/*,audio/*" />
+          <p id="s-src" class="muted"></p>
+          <div class="row3">
+            <div><label>Model</label>
+              <select id="s-model">
+                <option value="onnx-community/whisper-base">Hızlı (base, ~80 MB)</option>
+                <option value="onnx-community/whisper-small" selected>Önerilen (small, ~250 MB)</option>
+              </select></div>
+            <div><label>Satır uzunluğu</label>
+              <select id="s-words"><option value="3">Kısa (3 kelime, Reels)</option><option value="6" selected>Orta (6 kelime)</option><option value="0">Cümle cümle</option></select></div>
+            <div><label>Yazı boyutu</label>
+              <select id="s-size"><option value="14">Küçük</option><option value="18" selected>Orta</option><option value="24">Büyük</option></select></div>
+          </div>
+          <div class="row3">
+            <div><label>Konum</label>
+              <select id="s-pos"><option value="2" selected>Alt</option><option value="5">Orta</option><option value="8">Üst</option></select></div>
+            <div><label>Renk</label>
+              <select id="s-color"><option value="&H00FFFFFF">Beyaz</option><option value="&H0000FFFF">Sarı</option></select></div>
+            <div></div>
+          </div>
+          <div class="actions">
+            <button id="s-go" class="primary">🎙 Sesi yazıya dök</button>
+            <button id="s-burn" class="ghost" disabled>Videoya yak</button>
+            <button id="s-srt" class="ghost" disabled>SRT indir</button>
+          </div>
+          <div class="progress"><div id="s-bar"></div></div>
+          <p id="s-status" class="status"></p>
+          <p class="muted small">İlk kullanımda model bir kez indirilir, sonra tarayıcıda saklanır.</p>
+        </div>
+        <div class="card">
+          <h2>Altyazılar <span class="muted">metne tıklayıp düzeltebilirsin</span></h2>
+          <ol id="s-list" class="subs"></ol>
+          <video id="s-prev" controls playsinline class="hidden"></video>
+          <div id="s-result" class="hidden actions"><a id="s-dl" class="primary btn" download="editlab-altyazili.mp4">⬇ Altyazılı videoyu indir</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab">
+      <div class="card narrow">
+        <h2>Ayarlar</h2>
+        <label>Gemini API anahtarı <span class="muted">(ücretsiz, sadece bu tarayıcıda saklanır)</span></label>
+        <input type="password" id="set-key" placeholder="AIza..." autocomplete="off" />
+        <p class="muted small">Almak için: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → Google hesabınla gir → “Create API key”. Anahtar olmadan da “ChatGPT için kopyala” düğmesi çalışır.</p>
+        <label>Model</label>
+        <input type="text" id="set-model" value="gemini-flash-latest" />
+        <div class="actions"><button id="set-save" class="primary">Kaydet</button><button id="set-test" class="ghost">Anahtarı dene</button></div>
+        <p id="set-status" class="status"></p>
+      </div>
+    </section>
+  </main>
+  <div id="toast"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
