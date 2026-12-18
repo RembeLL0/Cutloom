@@ -4,6 +4,8 @@ Ekip içinde kullandığımız küçük video aracı. Her şey tarayıcıda çal
 
 ## Neler var
 
+**Video Üret:** Fotoğraftan ya da yazıdan kısa video üretiyor. Üretim, bilgisayarda çalışan ComfyUI ve Wan 2.2 (5B) modeliyle yapılıyor. Kredi yok, sınır yok. Kamera, ışık ve tarz seçimleri prompta İngilizce olarak ekleniyor. Biten video tek tıkla Edit'e ya da Altyazı'ya gönderiliyor.
+
 **Prompt Asistanı:** Ne istediğini Türkçe yazıyorsun, tarz, kamera ve ışık seçiyorsun. ChatGPT'ye yapıştırılacak hazır metni panoya kopyalıyor, oradan İngilizce prompt çıkıyor.
 
 **Edit:**
@@ -24,6 +26,22 @@ npm run dev
 ```
 
 Sonra tarayıcıda `http://localhost:5180` adresini aç.
+
+## Video üretimi için
+
+Bilgisayarda ComfyUI açık olmalı ve şu modeller yüklü olmalı (Comfy-Org/Wan-2.2):
+
+- `diffusion_models/wan2.2_ti2v_5B_fp16.safetensors`
+- `text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors`
+- `vae/wan2.2_vae.safetensors`
+
+ComfyUI şu şekilde başlatılmalı (sayfanın bağlanabilmesi için):
+
+```
+python main.py --listen 127.0.0.1 --port 8188 --enable-cors-header *
+```
+
+En az 8 GB belleği olan bir NVIDIA ekran kartı gerekiyor. 480p ve 2 saniyelik bir klip RTX 5060 Laptop'ta yaklaşık 1,5-2 dakika sürüyor.
 
 ## Notlar
 

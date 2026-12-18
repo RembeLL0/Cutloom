@@ -211,10 +211,21 @@ async function render() {
   }
 }
 
+export async function addClip(f) {
+  const url = URL.createObjectURL(f);
+  const kind = f.type.startsWith('image/') ? 'image' : 'video';
+  const dur = kind === 'video' ? await metaDur(url) : 0;
+  const c = { id: Math.random(), file: f, name: f.name, kind, url, dur, ss: 0, to: dur };
+  clips.push(c);
+  select(c);
+  draw();
+}
+
 export function initEditor(opts) {
   sendToSub = opts.sendToSub;
   draw();
   $('#e-files').onchange = async (e) => {
+    const had = clips.length;
     for (const f of e.target.files) {
       const url = URL.createObjectURL(f);
       const kind = f.type.startsWith('image/') ? 'image' : 'video';
@@ -222,7 +233,7 @@ export function initEditor(opts) {
       clips.push({ id: Math.random(), file: f, name: f.name, kind, url, dur, ss: 0, to: dur });
     }
     e.target.value = '';
-    if (!sel && clips.length) select(clips[0]);
+    if (!sel && clips.length > had) select(clips[had]);
     draw();
   };
   $('#e-ss').oninput = () => { if (sel) { sel.ss = Math.max(0, Math.min(+$('#e-ss').value || 0, sel.to - 0.1)); draw(); } };

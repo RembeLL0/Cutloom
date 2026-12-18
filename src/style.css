@@ -70,3 +70,13 @@ video { width: 100%; max-height: 62vh; background: #000; border-radius: 8px; }
 #toast.show { opacity: 1; }
 details { margin-top: 12px; } summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 .steps { margin: 0; padding-left: 20px; color: var(--muted); } .steps li { margin-bottom: 10px; } .steps b { color: var(--text); }
+.conn { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); margin-left: 8px; vertical-align: middle; }
+.conn.ok { color: var(--ok); border-color: rgba(60,207,142,.4); }
+.conn.err { color: var(--err); border-color: rgba(255,93,108,.4); }
+.vthumb { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.vthumb img { max-height: 110px; border-radius: 8px; border: 1px solid var(--line); }
+.jobs { list-style: none; padding: 0; margin: 0; max-height: 78vh; overflow: auto; }
+.jobs li { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+.jobs .jhead { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 8px; }
+.jobs video { max-height: 50vh; }
+.jobs .actions { margin-top: 10px; }
