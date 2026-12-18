@@ -4,12 +4,24 @@ import { media, mediaBlob, mediaUrl, addMedia } from './library.js';
 import { on, emit } from './state.js';
 import { dbGet, dbPut } from './db.js';
 
-const RULES = `You are an expert prompt writer for AI image-to-video generators (Wan 2.2).
-We are a Turkish social media team making short promotional videos for small businesses.
-Below is what we want, in Turkish, plus the settings. If I attach the start photo, look at it carefully and keep the people, objects and colors consistent.
-Write ONE English prompt of 40-80 words: who/what moves and how, then camera and light. Describe only motion that fits the photo; keep other people still. No bullet points, no quotes.
-Then explain in Turkish in one sentence what it will produce.`;
+// ChatGPT'ye gidecek hazır istek (Türkçe isteği iyi bir İngilizce video promptuna çevirir)
+function gptRequest(d) {
+  const fromPhoto = model === 'hq' || !!slots.start;
+  const extra = [CAM[$('#g-cam').value], LIGHT[$('#g-light').value], STYLE[$('#g-style').value]].filter(Boolean);
+  return `You are an expert prompt writer for the Wan 2.2 ${fromPhoto ? 'image-to-video' : 'text-to-video'} AI model.
+Turn my request (written in Turkish) into ONE excellent English video prompt.
 
+Request (Turkish): ${d}
+Video length: ${$('#g-dur').value} seconds, aspect ratio ${$('#g-ratio').value}.
+${extra.length ? `Desired camera / light / style: ${extra.join('; ')}.` : 'Camera, light and style: choose what fits best.'}
+${fromPhoto ? 'The video starts from a photo I already have. Describe the motion so it stays consistent with a real photo: keep the same people, clothes, objects and place; only the main subject moves, other people stay still.' : 'There is no photo; describe the scene, subject and setting clearly.'}
+
+Rules:
+- 50-90 words, one paragraph, plain English, present tense.
+- Order: subject and action (step by step, realistic and physically possible in ${$('#g-dur').value} seconds), then camera movement, then lighting and mood.
+- No quotes, no lists, no text or logos in the scene.
+- Reply with ONLY the final prompt inside a single code block, nothing else.`;
+}
 let model = 'hq';
 const slots = { start: null, end: null }; // mediaId
 let pickFor = null;
@@ -327,9 +339,10 @@ export async function initGenerate() {
   $('#g-gpt').onclick = () => {
     const d = $('#g-prompt').value.trim();
     if (!d) return setStatus($('#g-status'), 'Önce Türkçe ne istediğini yaz.', 'err');
-    const sel = (id) => $(id).selectedOptions[0].text;
-    copy(`${RULES}\n\n---\nİstek: ${d}\nKamera: ${sel('#g-cam')}\nIşık: ${sel('#g-light')}\nTarz: ${sel('#g-style')}\nSüre: ${sel('#g-dur')}`);
-    setStatus($('#g-status'), 'Kopyalandı. ChatGPT’ye yapıştır, gelen İngilizce metni kutuya koy.', 'ok');
+    const req = gptRequest(d);
+    copy(req);
+    window.open('https://chatgpt.com/?q=' + encodeURIComponent(req), '_blank', 'noopener');
+    setStatus($('#g-status'), 'ChatGPT açıldı. Gelen metnin üstündeki Kopyala’ya bas, sonra Açıklama kutusuna yapıştır (Ctrl+V). Açılmazsa istek panoda, ChatGPT’ye yapıştırman yeterli.', 'ok');
   };
   $('#g-go').onclick = generate;
   on('media', refresh);
