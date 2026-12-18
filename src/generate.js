@@ -109,7 +109,7 @@ function drawQueue() {
       <div class="qa"></div>`;
     const qa = li.querySelector('.qa');
     const act = (txt, fn) => { const b = document.createElement('button'); b.className = 'link small'; b.textContent = txt; b.onclick = fn; qa.appendChild(b); };
-    if (j.state === 'queued' || j.state === 'run') act(j.state === 'run' ? 'Durdur' : 'Sıradan çıkar', () => cancel(j));
+    if ((j.state === 'queued' || j.state === 'run') && !j.stopping) act(j.state === 'run' ? 'Durdur' : 'Sıradan çıkar', () => cancel(j));
     if (j.state === 'done' && j.mediaId && media.has(j.mediaId)) {
       act('Önizle', () => emit('preview-media', j.mediaId));
       act('Zaman çizelgesine ekle', () => emit('add-to-timeline', j.mediaId));
@@ -123,7 +123,12 @@ function drawQueue() {
 
 async function cancel(j) {
   try {
-    if (j.state === 'run') await fetch(API + '/interrupt', { method: 'POST' });
+    if (j.state === 'run') {
+      j.stopping = true;
+      j.status = 'Durduruluyor';
+      setStatus($('#g-status'), 'Durduruluyor. Model bir adımın ortasında kesilemez, bu adım bitince duracak (720p’de 1-3 dk sürebilir).');
+      await fetch(API + '/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: j.pid }) });
+    }
     else await fetch(API + '/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [j.pid] }) });
     if (j.state === 'queued') { j.state = 'err'; j.status = 'Çıkarıldı'; }
   } catch {}
@@ -142,10 +147,10 @@ function socket() {
     else if (m.type === 'progress') {
       const st = j.stages[m.data.node] || 1, n = Object.keys(j.stages).length;
       j.pct = 0.08 + 0.85 * ((st - 1 + m.data.value / m.data.max) / n);
-      j.status = `${Math.round(j.pct * 100)}%`;
+      if (!j.stopping) j.status = `${Math.round(j.pct * 100)}%`;
     } else if (m.type === 'executing' && m.data.node === j.decode) { j.status = 'Kaydediliyor'; j.pct = 0.95; }
     else if (m.type === 'execution_error') { j.state = 'err'; j.status = 'Hata'; j.error = m.data.exception_message; setStatus($('#g-status'), 'Üretim hatası: ' + (m.data.exception_message || '').split('\n')[0], 'err'); }
-    else if (m.type === 'execution_interrupted') { j.state = 'err'; j.status = 'Durduruldu'; }
+    else if (m.type === 'execution_interrupted') { j.state = 'err'; j.status = 'Durduruldu'; if (j.stopping) setStatus($('#g-status'), 'Durduruldu.', 'ok'); }
     else if (m.type === 'execution_success' || (m.type === 'executing' && m.data.node === null)) {
       if (j.state === 'run') { j.state = 'save'; collect(j); }
     }
