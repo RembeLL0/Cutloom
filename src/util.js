@@ -26,10 +26,3 @@ export function fmtTime(sec, srt = false) {
   const p = (n, l = 2) => String(n).padStart(l, '0');
   return srt ? `${p(h)}:${p(m)}:${p(s)},${p(r, 3)}` : `${h ? p(h) + ':' : ''}${p(m)}:${p(s)}.${p(Math.floor(r / 100), 1)}`;
 }
-
-export const settings = {
-  get key() { return localStorage.getItem('el_key') || ''; },
-  set key(v) { localStorage.setItem('el_key', v); },
-  get model() { return localStorage.getItem('el_model') || 'gemini-flash-latest'; },
-  set model(v) { localStorage.setItem('el_model', v); },
-};

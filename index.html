@@ -13,7 +13,6 @@
       <button data-tab="prompt" class="active">1 · Prompt Asistanı</button>
       <button data-tab="edit">2 · Edit</button>
       <button data-tab="sub">3 · Altyazı</button>
-      <button data-tab="settings">Ayarlar</button>
     </nav>
   </header>
 
@@ -22,13 +21,10 @@
     <section id="tab-prompt" class="tab active">
       <div class="grid2">
         <div class="card">
-          <h2>Ne istiyorsun? <span class="muted">Türkçe yaz, İngilizce promptu o hazırlasın</span></h2>
+          <h2>Ne istiyorsun? <span class="muted">Türkçe yaz, ChatGPT için hazır metin olsun</span></h2>
           <label>Açıklama</label>
           <textarea id="p-desc" rows="5" placeholder="Örn: Kafenin vitrinindeki pastaları yavaşça yaklaşarak göster, sıcak ışık olsun, sonunda logo görünsün. Reels için."></textarea>
 
-          <label>Referans görseller <span class="muted">(isteğe bağlı, en fazla 4, yapay zeka bakıp tarif eder)</span></label>
-          <input type="file" id="p-imgs" accept="image/*" multiple />
-          <div id="p-thumbs" class="thumbs"></div>
 
           <div class="row3">
             <div><label>Üretim türü</label>
@@ -53,17 +49,19 @@
           </div>
 
           <div class="actions">
-            <button id="p-go" class="primary">✨ Promptu yaz</button>
-            <button id="p-gpt" class="ghost" title="Gemini anahtarı yoksa: ChatGPT'ye yapıştırılacak hazır metni kopyalar">ChatGPT için kopyala</button>
+            <button id="p-gpt" class="primary">ChatGPT için kopyala</button>
           </div>
           <p id="p-status" class="status"></p>
         </div>
 
         <div class="card">
-          <h2>Sonuç</h2>
-          <div id="p-out" class="empty">Prompt burada çıkacak. Kopyalayıp kullandığınız video sitesine yapıştırın.</div>
-          <h3>Geçmiş</h3>
-          <ul id="p-hist" class="hist"></ul>
+          <h2>Nasıl kullanılır?</h2>
+          <ol class="steps">
+            <li>Soldaki kutuya ne istediğini Türkçe yaz, ayarları seç.</li>
+            <li><b>ChatGPT için kopyala</b>ya bas.</li>
+            <li>ChatGPT'ye yapıştır. Fotoğraf kullanacaksan aynı mesaja ekle.</li>
+            <li>Gelen İngilizce promptu video üreteceğin yere yapıştır.</li>
+          </ol>
         </div>
       </div>
     </section>
@@ -109,7 +107,7 @@
           </div>
 
           <div class="actions">
-            <button id="e-go" class="primary">🎬 Videoyu oluştur</button>
+            <button id="e-go" class="primary">Videoyu oluştur</button>
           </div>
           <div class="progress"><div id="e-bar"></div></div>
           <p id="e-status" class="status"></p>
@@ -129,7 +127,7 @@
           </div>
           <div id="e-result" class="hidden">
             <div class="actions">
-              <a id="e-dl" class="primary btn" download="editlab.mp4">⬇ İndir</a>
+              <a id="e-dl" class="primary btn" download="editlab.mp4">İndir</a>
               <button id="e-tosub" class="ghost">Altyazı ekle →</button>
             </div>
           </div>
@@ -164,7 +162,7 @@
             <div></div>
           </div>
           <div class="actions">
-            <button id="s-go" class="primary">🎙 Sesi yazıya dök</button>
+            <button id="s-go" class="primary">Sesi yazıya dök</button>
             <button id="s-burn" class="ghost" disabled>Videoya yak</button>
             <button id="s-srt" class="ghost" disabled>SRT indir</button>
           </div>
@@ -176,24 +174,11 @@
           <h2>Altyazılar <span class="muted">metne tıklayıp düzeltebilirsin</span></h2>
           <ol id="s-list" class="subs"></ol>
           <video id="s-prev" controls playsinline class="hidden"></video>
-          <div id="s-result" class="hidden actions"><a id="s-dl" class="primary btn" download="editlab-altyazili.mp4">⬇ Altyazılı videoyu indir</a></div>
+          <div id="s-result" class="hidden actions"><a id="s-dl" class="primary btn" download="editlab-altyazili.mp4">Altyazılı videoyu indir</a></div>
         </div>
       </div>
     </section>
 
-    <!-- SETTINGS -->
-    <section id="tab-settings" class="tab">
-      <div class="card narrow">
-        <h2>Ayarlar</h2>
-        <label>Gemini API anahtarı <span class="muted">(ücretsiz, sadece bu tarayıcıda saklanır)</span></label>
-        <input type="password" id="set-key" placeholder="AIza..." autocomplete="off" />
-        <p class="muted small">Almak için: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → Google hesabınla gir → “Create API key”. Anahtar olmadan da “ChatGPT için kopyala” düğmesi çalışır.</p>
-        <label>Model</label>
-        <input type="text" id="set-model" value="gemini-flash-latest" />
-        <div class="actions"><button id="set-save" class="primary">Kaydet</button><button id="set-test" class="ghost">Anahtarı dene</button></div>
-        <p id="set-status" class="status"></p>
-      </div>
-    </section>
   </main>
   <div id="toast"></div>
   <script type="module" src="/src/main.js"></script>
