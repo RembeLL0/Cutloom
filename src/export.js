@@ -110,7 +110,7 @@ async function render() {
 
     const data = await get(final);
     const blob = new Blob([data.buffer], { type: 'video/mp4' });
-    const name = (project.name || 'editlab').replace(/[\\/:*?"<>|]/g, '') + '.mp4';
+    const name = (project.name || 'cutloom').replace(/[\\/:*?"<>|]/g, '') + '.mp4';
     await addMedia(blob, name, 'exp');
     const a = $('#x-dl');
     a.href = URL.createObjectURL(blob);

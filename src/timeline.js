@@ -235,7 +235,7 @@ function draw() {
   // müzik izi
   const mm = project.music && media.get(project.music.mediaId);
   $('#tl-mus').innerHTML = mm ? `<div class="mbar" style="width:${Math.max(total, 1) * pps}px">${esc(mm.name)}</div>` : '';
-  $('#tl-music').textContent = mm ? 'Müziği kaldır' : 'Müzik';
+  $('#tl-music .tl-lbl').textContent = mm ? 'Müziği kaldır' : 'Müzik';
   $('#tl-info').textContent = project.clips.length ? `${project.clips.length} klip · ${fmtTime(total)}` : '';
   $('#t-total').textContent = fmtTime(mode === 'media' ? media.get(previewId)?.dur || 0 : total);
   const hasSel = !!selClip;
@@ -397,6 +397,8 @@ export function initTimeline() {
   };
   $('#media-add').onclick = () => previewId && addToTimeline(previewId);
   $('#media-back').onclick = () => setMode('project');
+  $('#go-start').onclick = () => seek(0);
+  $('#go-end').onclick = () => seek(Math.max(0, totalLen() - 0.05));
   $('#media-cont').onclick = () => previewId && emit('continue', previewId);
 
   const tv = $('#tl-video');

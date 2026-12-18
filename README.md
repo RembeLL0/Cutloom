@@ -1,4 +1,4 @@
-# EditLab
+# Cutloom
 
 Ekip içinde kullandığımız küçük video aracı. Her şey tarayıcıda çalışıyor, dosyalar bir sunucuya yüklenmiyor.
 
