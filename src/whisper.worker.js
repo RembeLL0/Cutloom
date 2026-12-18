@@ -34,7 +34,7 @@ self.onmessage = async ({ data }) => {
       task: 'transcribe',
       chunk_length_s: 30,
       stride_length_s: 5,
-      return_timestamps: data.words ? 'word' : true,
+      return_timestamps: true,
     });
     postMessage({ type: 'done', chunks: out.chunks || [] });
   } catch (err) {

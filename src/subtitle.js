@@ -1,5 +1,5 @@
 import { $, setStatus, fmtTime, esc } from './util.js';
-import { run, put, get, del, onProgress } from './ff.js';
+import { run, put, get, del, info, onProgress } from './ff.js';
 
 let src = null; // {blob, name}
 let subs = []; // {start, end, text}
@@ -29,20 +29,23 @@ function drawList() {
   });
 }
 
-// uzun parçaları kelime sayısına göre böler
+// cümleleri kelime sayısına göre böler, süreyi harf sayısına göre paylaştırır
 function regroup(chunks, perLine) {
-  const words = [];
+  const out = [];
   for (const c of chunks) {
-    const [a, b] = c.timestamp;
     const t = c.text.trim();
     if (!t) continue;
-    words.push({ text: t, start: a, end: b ?? a + 1 });
-  }
-  if (!perLine) return words.map((w) => ({ ...w }));
-  const out = [];
-  for (let i = 0; i < words.length; i += perLine) {
-    const g = words.slice(i, i + perLine);
-    out.push({ start: g[0].start, end: g[g.length - 1].end, text: g.map((w) => w.text).join(' ') });
+    const a = c.timestamp[0], b = c.timestamp[1] ?? a + Math.max(1, t.length / 15);
+    const words = t.split(/\s+/);
+    if (!perLine || words.length <= perLine) { out.push({ start: a, end: b, text: t }); continue; }
+    const total = words.reduce((s, w) => s + w.length + 1, 0);
+    let pos = 0;
+    for (let i = 0; i < words.length; i += perLine) {
+      const g = words.slice(i, i + perLine);
+      const len = g.reduce((s, w) => s + w.length + 1, 0);
+      out.push({ start: a + ((b - a) * pos) / total, end: a + ((b - a) * (pos + len)) / total, text: g.join(' ') });
+      pos += len;
+    }
   }
   return out;
 }
@@ -75,7 +78,7 @@ async function transcribe() {
         else if (data.type === 'done') ok(data.chunks);
         else if (data.type === 'error') no(new Error(data.msg));
       };
-      worker.postMessage({ audio, model: $('#s-model').value, words: perLine > 0 }, [audio.buffer]);
+      worker.postMessage({ audio, model: $('#s-model').value }, [audio.buffer]);
     });
     subs = regroup(chunks, perLine);
     drawList();
@@ -98,6 +101,10 @@ async function burn() {
     onProgress((p) => (bar.style.width = p * 100 + '%'));
     const name = 'burn_in' + (src.name.match(/\.[a-z0-9]+$/i)?.[0] || '.mp4');
     await put(name, src.blob);
+    if (!(await info(name)).video) {
+      await del(name);
+      throw new Error('Bu dosyada görüntü yok, sadece ses var. Altyazıyı “SRT indir” ile alabilirsin.');
+    }
     await put('subs.srt', new TextEncoder().encode(toSrt()));
     const style = `FontName=DejaVu Sans,Bold=1,FontSize=${$('#s-size').value},PrimaryColour=${$('#s-color').value},OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=0,Alignment=${$('#s-pos').value},MarginV=40`;
     await run(['-i', name, '-vf', `subtitles=subs.srt:fontsdir=/fonts:force_style='${style}'`, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p', '-c:a', 'copy', 'subbed.mp4']);

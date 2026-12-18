@@ -54,7 +54,7 @@ export async function probe(args) {
 
 export async function put(name, file) {
   const f = await getFF();
-  await f.writeFile(name, await fetchFile(file));
+  await f.writeFile(name, file instanceof Uint8Array ? file : await fetchFile(file));
 }
 
 export async function get(name) {
