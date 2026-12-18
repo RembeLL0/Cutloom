@@ -80,3 +80,11 @@ details { margin-top: 12px; } summary { cursor: pointer; color: var(--muted); fo
 .jobs .jhead { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 8px; }
 .jobs video { max-height: 50vh; }
 .jobs .actions { margin-top: 10px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seg button { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; background: transparent; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); cursor: pointer; font: inherit; }
+.seg button b { color: var(--text); font-size: 14px; }
+.seg button span { font-size: 12px; }
+.seg button.on { border-color: var(--accent); background: rgba(255,90,54,.08); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .row2, .seg { grid-template-columns: 1fr; } }
+.temp-hot { color: var(--err); font-weight: 600; }

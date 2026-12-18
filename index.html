@@ -23,9 +23,24 @@
       <div class="grid2">
         <div class="card">
           <h2>Video üret <span id="v-conn" class="conn">Bağlanıyor…</span></h2>
-          <label>Başlangıç fotoğrafı <span class="muted">(isteğe bağlı: fotoğrafı canlandırır, yoksa yazıdan üretir)</span></label>
-          <input type="file" id="v-photo" accept="image/*" />
-          <div id="v-thumb" class="vthumb"></div>
+          <label>Model</label>
+          <div class="seg" id="v-model">
+            <button data-m="hq" class="on"><b>Kaliteli (14B)</b><span>İnsan ve hareketli sahneler. Fotoğraf gerekir.</span></button>
+            <button data-m="fast"><b>Hızlı (5B)</b><span>Ürün, yemek, mekân. Fotoğrafsız da olur.</span></button>
+          </div>
+
+          <div class="row2">
+            <div>
+              <label>Başlangıç fotoğrafı <span class="muted" id="v-photo-hint">(gerekli)</span></label>
+              <input type="file" id="v-photo" accept="image/*" />
+              <div id="v-thumb" class="vthumb"></div>
+            </div>
+            <div id="v-end-box">
+              <label>Bitiş fotoğrafı <span class="muted">(isteğe bağlı: video bu kareyle biter)</span></label>
+              <input type="file" id="v-end" accept="image/*" />
+              <div id="v-end-thumb" class="vthumb"></div>
+            </div>
+          </div>
 
           <label>Ne görmek istiyorsun? <span class="muted">İngilizce en iyi sonucu verir. Türkçe yazdıysan Prompt Asistanı ile çevirebilirsin.</span></label>
           <textarea id="v-prompt" rows="4" placeholder="Örn: A glass pastry display in a cozy cafe, colorful macarons and strawberry tarts, steam rising from a coffee cup"></textarea>
@@ -41,12 +56,12 @@
           <div class="row3">
             <div><label>Oran</label>
               <select id="v-ratio"><option value="9:16" selected>9:16 Reels</option><option value="16:9">16:9 YouTube</option><option value="1:1">1:1 Kare</option></select></div>
-            <div><label>Kalite</label>
-              <select id="v-quality"><option value="fast" selected>Hızlı (480p)</option><option value="hq">Yüksek (720p, yavaş)</option></select></div>
+            <div><label>Çözünürlük</label>
+              <select id="v-quality"><option value="fast" selected>480p</option><option value="hq">720p (çok yavaş)</option></select></div>
             <div><label>Süre</label>
               <select id="v-dur"><option value="2" selected>2 sn</option><option value="3">3 sn</option><option value="5">5 sn</option></select></div>
           </div>
-          <div class="row3">
+          <div class="row3" id="v-steps-row">
             <div><label>Detay (adım)</label>
               <select id="v-steps"><option value="12">Taslak (12)</option><option value="20" selected>Normal (20)</option><option value="30">İnce (30)</option></select></div>
             <div></div><div></div>
@@ -59,7 +74,7 @@
           </div>
           <div class="progress"><div id="v-bar"></div></div>
           <p id="v-status" class="status"></p>
-          <p class="muted small">Üretim bu bilgisayarın ekran kartında yapılır, kredi ya da sınır yok. Üretim sırasında kart tam yükte çalışır.</p>
+          <p class="muted small">Üretim bu bilgisayarın ekran kartında yapılır, kredi ya da sınır yok. Kart <b id="v-limit">85</b>°C’yi geçerse üretim kendiliğinden durur. <span id="v-temp"></span></p>
         </div>
         <div class="card">
           <h2>Üretilenler</h2>
