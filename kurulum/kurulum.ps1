@@ -143,6 +143,15 @@ Baslik "Cutloom kuruluyor"
 $app = Join-Path $Hedef 'app'
 if (Test-Path $app) { Remove-Item -Recurse -Force $app }
 Copy-Item -Recurse (Join-Path $Paket 'app') $app
+$mf = Join-Path $Paket 'motorlar.json'
+if (Test-Path $mf) {
+  foreach ($m in (Get-Content -Raw -Encoding UTF8 $mf | ConvertFrom-Json)) {
+    $d = Join-Path $app "assets\$($m.ad)"
+    Indir $m.url $d
+    if ((Get-FileHash $d -Algorithm SHA256).Hash -ne $m.sha256.ToUpper()) { Remove-Item -Force $d; throw "İndirilen dosya bozuk: $($m.ad). Kurulumu yeniden çalıştır." }
+  }
+  Bilgi "Kurgu ve altyazı motorları indirildi."
+}
 Copy-Item -Force (Join-Path $Paket 'cutloom.pyw'), (Join-Path $Paket 'cutloom.ico') $Hedef
 $pyw = Join-Path $P 'python_embeded\pythonw.exe'
 $bas = Join-Path $Hedef 'Cutloom.bat'
