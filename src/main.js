@@ -1,21 +1,30 @@
 import './style.css';
-import { initPrompt } from './prompt.js';
-import { initEditor, addClip } from './editor.js';
-import { initVideo } from './video.js';
-import { initSubtitle, setSource } from './subtitle.js';
+import { $ } from './util.js';
+import { project, loadProject, changed, on } from './state.js';
+import { initLibrary } from './library.js';
+import { initTimeline } from './timeline.js';
+import { initGenerate } from './generate.js';
+import { initSubtitles } from './subtitles.js';
+import { initExport } from './export.js';
 
-function show(tab) {
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + tab));
-  location.hash = tab;
+function tab(t) {
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  for (const k of ['gen', 'sub', 'exp']) $('#p-' + k).hidden = k !== t;
 }
-document.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => show(b.dataset.tab)));
-if (location.hash && document.getElementById('tab-' + location.hash.slice(1))) show(location.hash.slice(1));
 
-initPrompt();
-initEditor({ sendToSub: (blob, name) => { setSource(blob, name); show('sub'); } });
-initSubtitle();
-initVideo({
-  toEdit: (blob, name) => { addClip(new File([blob], name, { type: 'video/mp4' })); show('edit'); },
-  toSub: (blob, name) => { setSource(blob, name); show('sub'); },
-});
+async function start() {
+  await loadProject();
+  const nm = $('#proj-name');
+  nm.value = project.name;
+  nm.oninput = () => { project.name = nm.value.trim() || 'Yeni proje'; changed(); };
+  document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => tab(b.dataset.t)));
+  $('#top-export').onclick = () => tab('exp');
+  on('tab', tab);
+  await initLibrary();
+  initTimeline();
+  initSubtitles();
+  initExport();
+  initGenerate();
+}
+
+start();

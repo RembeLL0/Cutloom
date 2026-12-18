@@ -4,19 +4,21 @@ Ekip içinde kullandığımız küçük video aracı. Her şey tarayıcıda çal
 
 ## Neler var
 
-**Video Üret:** Fotoğraftan ya da yazıdan kısa video üretiyor. Üretim, bilgisayarda çalışan ComfyUI ve Wan 2.2 modelleriyle yapılıyor. İki seçenek var: Kaliteli (14B) insanlı ve hareketli sahneler için, fotoğraf gerekir, istenirse bitiş karesi de verilebilir. Hızlı (5B) ürün, yemek ve mekân için. Kredi yok, sınır yok. Kamera, ışık ve tarz seçimleri prompta İngilizce olarak ekleniyor. Biten video tek tıkla Edit'e ya da Altyazı'ya gönderiliyor.
+Tek ekranlı bir stüdyo: solda medya, ortada önizleme ve zaman çizelgesi, sağda Üret, Altyazı ve Dışa aktar panelleri.
 
-**Prompt Asistanı:** Ne istediğini Türkçe yazıyorsun, tarz, kamera ve ışık seçiyorsun. ChatGPT'ye yapıştırılacak hazır metni panoya kopyalıyor, oradan İngilizce prompt çıkıyor.
+**Medya:** Video, fotoğraf ve müzik sürükleyip bırakılır. Üretilen ve dışa aktarılan videolar da buraya düşer. Her şey tarayıcının kendi veritabanında durur, sayfa kapanınca kaybolmaz.
 
-**Edit:**
-- Videoları ve fotoğrafları sırayla birleştirir.
-- Baştan ve sondan kesme yapılabilir.
-- Sessiz kısımları otomatik atar.
-- 9:16, 16:9, 1:1 ve 4:5 oranlarına çevirir (kırparak ya da bulanık arka planla).
-- Yakınlaştırma, çözünürlük ve fps ayarı var.
-- Arkaya müzik eklenebilir.
+**Zaman çizelgesi:**
+- Çift tıklayarak ya da sürükleyerek klip eklenir, sürükleyerek sıralanır.
+- Kenarlarından çekilerek kısaltılır, `S` ile oynatma çizgisinden ikiye bölünür, `Delete` ile silinir.
+- "Sessizlikleri sil" konuşmasız kısımları bulup klipleri parçalara ayırır.
+- Altyazı ve müzik ayrı izlerde görünür. `Boşluk` oynatır/durdurur.
 
-**Altyazı:** Konuşmayı Türkçe yazıya döker. Yanlış kelimeler elle düzeltilebilir. Sonuç videoya yakılır ya da SRT olarak indirilir.
+**Üret:** Fotoğraftan ya da yazıdan kısa video. Üretim bilgisayarda çalışan ComfyUI ve Wan 2.2 modelleriyle yapılıyor, kredi ya da sınır yok. Kaliteli (14B) insanlı sahneler için, fotoğraf gerekir, istenirse bitiş karesi de verilir. Hızlı (5B) ürün, yemek ve mekân için. Birden fazla iş sıraya konabilir. Biten video kütüphaneye kendiliğinden eklenir, uygulama kapalıyken bitenler de sonraki açılışta alınır.
+
+**Altyazı:** Zaman çizelgesindeki konuşmayı Türkçe yazıya döker. Satırlar elle düzeltilir, SRT olarak indirilebilir.
+
+**Dışa aktar:** Reels, YouTube, kare ya da hızlı taslak boyutunda MP4. Kenarlar bulanık arka planla ya da kırparak doldurulur. Müzik ve altyazı videoya eklenir.
 
 ## Çalıştırma
 

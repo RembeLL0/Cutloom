@@ -1,0 +1,297 @@
+import { $, esc, copy, setStatus, toast } from './util.js';
+import { API, api, CAM, LIGHT, STYLE, SIZES, graph5, graph14 } from './comfy.js';
+import { media, mediaBlob, addMedia } from './library.js';
+import { on, emit } from './state.js';
+import { dbGet, dbPut } from './db.js';
+
+const RULES = `You are an expert prompt writer for AI image-to-video generators (Wan 2.2).
+We are a Turkish social media team making short promotional videos for small businesses.
+Below is what we want, in Turkish, plus the settings. If I attach the start photo, look at it carefully and keep the people, objects and colors consistent.
+Write ONE English prompt of 40-80 words: who/what moves and how, then camera and light. Describe only motion that fits the photo; keep other people still. No bullet points, no quotes.
+Then explain in Turkish in one sentence what it will produce.`;
+
+let model = 'hq';
+const slots = { start: null, end: null }; // mediaId
+let pickFor = null;
+const clientId = 'editlab-' + Math.random().toString(36).slice(2);
+const jobs = []; // {pid, label, state: queued|run|save|done|err, status, pct, t0}
+let ws = null;
+let online = false;
+let seen = new Set();
+
+/* ---------- motor durumu ---------- */
+
+async function ping() {
+  const el = $('#engine');
+  try {
+    const s = await api('/system_stats');
+    online = true;
+    const run = jobs.find((j) => j.state === 'run' || j.state === 'save');
+    el.className = 'engine ' + (run ? 'busy' : 'ok');
+    el.lastChild.textContent = run ? `Üretiliyor ${run.pct ? Math.round(run.pct * 100) + '%' : ''}` : 'Hazır';
+    el.title = (s.devices?.[0]?.name || '').replace(/^cuda:\d+\s*/, '').replace(/ : .*/, '');
+    socket();
+  } catch {
+    online = false;
+    el.className = 'engine off';
+    el.lastChild.textContent = 'Model kapalı';
+    el.title = 'Video üretimi için ComfyUI açık olmalı';
+  }
+  $('#g-go').disabled = !online;
+}
+
+async function temp() {
+  try {
+    const g = await api('/editlab/gpu');
+    if (g.temp == null) throw 0;
+    $('#gpu-temp').textContent = `${g.temp}°C`;
+    $('#gpu-temp').style.color = g.temp >= g.limit - 5 ? 'var(--err)' : '';
+    $('#gpu-temp').title = `Ekran kartı. En yüksek ${g.max}°C, sınır ${g.limit}°C` + (g.stops ? `, ${g.stops} kez durduruldu` : '');
+    $('#g-temp-note').textContent = g.stops ? `${g.stops} kez ısıdan durduruldu` : '';
+  } catch {
+    $('#gpu-temp').textContent = '';
+  }
+}
+
+/* ---------- ayarlar ---------- */
+
+function settings() {
+  const [w, h] = SIZES[$('#g-ratio').value][$('#g-res').value];
+  const sec = +$('#g-dur').value;
+  const fps = model === 'hq' ? 16 : 24;
+  return { w, h, sec, fps, frames: sec * fps + 1, steps: 20 };
+}
+
+function estimate(s) {
+  let x;
+  if (model === 'hq') x = 120 + 195 * Math.pow((s.w * s.h * s.frames) / (480 * 832 * 81), 1.25);
+  else x = s.steps * 4.2 * Math.pow((s.w * s.h * s.frames) / (480 * 832 * 49), 1.25) + 15;
+  return x < 90 ? `~${Math.round(x)} sn` : `~${Math.round(x / 60)} dk`;
+}
+
+function refresh() {
+  document.querySelectorAll('#g-model button').forEach((b) => b.classList.toggle('on', b.dataset.m === model));
+  $('#g-end-wrap').hidden = model !== 'hq';
+  $('#g-model-note').textContent = model === 'hq'
+    ? 'İnsanlı ve hareketli sahneler için. Başlangıç fotoğrafı gerekir.'
+    : 'Ürün, yemek ve mekân için. Fotoğraf olmadan, sadece yazıyla da çalışır.';
+  $('#g-est').textContent = '· ' + estimate(settings());
+  for (const k of ['start', 'end']) {
+    const el = $('#g-' + k), m = slots[k] && media.get(slots[k]);
+    if (!m) slots[k] = null;
+    el.classList.toggle('has', !!m);
+    el.style.backgroundImage = m?.thumb ? `url(${m.thumb})` : '';
+    el.querySelector('.clr')?.remove();
+    if (m) {
+      const x = document.createElement('span');
+      x.className = 'clr'; x.textContent = '×'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Kaldır');
+      x.onclick = (e) => { e.stopPropagation(); slots[k] = null; refresh(); };
+      el.appendChild(x);
+    }
+  }
+}
+
+function buildPrompt() {
+  return [$('#g-prompt').value.trim(), CAM[$('#g-cam').value], LIGHT[$('#g-light').value], STYLE[$('#g-style').value]].filter(Boolean).join(', ');
+}
+
+/* ---------- sıra ---------- */
+
+function drawQueue() {
+  const ul = $('#g-queue');
+  if (!jobs.length) { ul.innerHTML = '<li class="empty">Henüz bir şey üretilmedi.</li>'; return; }
+  ul.innerHTML = '';
+  for (const j of [...jobs].reverse()) {
+    const li = document.createElement('li');
+    const pct = j.state === 'done' ? 1 : j.pct || 0;
+    li.innerHTML = `<div class="qr"><span class="qn" title="${esc(j.label)}">${esc(j.label)}</span><span class="qs ${j.state === 'err' ? 'err' : ''}">${esc(j.status)}</span></div>
+      ${j.state === 'done' || j.state === 'err' ? '' : `<div class="qb"><div style="width:${pct * 100}%"></div></div>`}
+      <div class="qa"></div>`;
+    const qa = li.querySelector('.qa');
+    const act = (txt, fn) => { const b = document.createElement('button'); b.className = 'link small'; b.textContent = txt; b.onclick = fn; qa.appendChild(b); };
+    if (j.state === 'queued' || j.state === 'run') act(j.state === 'run' ? 'Durdur' : 'Sıradan çıkar', () => cancel(j));
+    if (j.state === 'done' && j.mediaId && media.has(j.mediaId)) {
+      act('Önizle', () => emit('preview-media', j.mediaId));
+      act('Zaman çizelgesine ekle', () => emit('add-to-timeline', j.mediaId));
+    }
+    if (j.state === 'done' || j.state === 'err') act('Listeden kaldır', () => { jobs.splice(jobs.indexOf(j), 1); drawQueue(); });
+    if (!qa.children.length) qa.remove();
+    ul.appendChild(li);
+  }
+}
+
+async function cancel(j) {
+  try {
+    if (j.state === 'run') await fetch(API + '/interrupt', { method: 'POST' });
+    else await fetch(API + '/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [j.pid] }) });
+    if (j.state === 'queued') { j.state = 'err'; j.status = 'Çıkarıldı'; }
+  } catch {}
+  drawQueue();
+}
+
+function socket() {
+  if (ws && ws.readyState <= 1) return;
+  ws = new WebSocket(API.replace('http', 'ws') + '/ws?clientId=' + clientId);
+  ws.onmessage = (e) => {
+    if (typeof e.data !== 'string') return;
+    const m = JSON.parse(e.data);
+    const j = jobs.find((x) => x.pid === m.data?.prompt_id);
+    if (!j) return;
+    if (m.type === 'execution_start') { j.state = 'run'; j.status = 'Model yükleniyor'; j.t0 = Date.now(); j.pct = 0.03; }
+    else if (m.type === 'progress') {
+      const st = j.stages[m.data.node] || 1, n = Object.keys(j.stages).length;
+      j.pct = 0.08 + 0.85 * ((st - 1 + m.data.value / m.data.max) / n);
+      j.status = `${Math.round(j.pct * 100)}%`;
+    } else if (m.type === 'executing' && m.data.node === j.decode) { j.status = 'Kaydediliyor'; j.pct = 0.95; }
+    else if (m.type === 'execution_error') { j.state = 'err'; j.status = 'Hata'; j.error = m.data.exception_message; setStatus($('#g-status'), 'Üretim hatası: ' + (m.data.exception_message || '').split('\n')[0], 'err'); }
+    else if (m.type === 'execution_interrupted') { j.state = 'err'; j.status = 'Durduruldu'; }
+    else if (m.type === 'execution_success' || (m.type === 'executing' && m.data.node === null)) {
+      if (j.state === 'run') { j.state = 'save'; collect(j); }
+    }
+    drawQueue();
+    ping();
+  };
+  ws.onclose = () => { ws = null; };
+}
+
+// biten videoyu ComfyUI'den alıp kütüphaneye koyar
+async function collect(j) {
+  try {
+    const h = (await api('/history/' + j.pid))[j.pid];
+    const blob = await outputBlob(h);
+    const rec = await addMedia(blob, j.label, 'gen', { pid: j.pid, prompt: j.prompt });
+    await markSeen(j.pid);
+    j.mediaId = rec.id;
+    j.state = 'done';
+    const sec = Math.round((Date.now() - (j.t0 || Date.now())) / 1000);
+    j.status = `Bitti · ${sec >= 90 ? Math.round(sec / 60) + ' dk' : sec + ' sn'}`;
+    toast('Video hazır, kütüphaneye eklendi');
+  } catch (err) {
+    console.error(err);
+    j.state = 'err'; j.status = 'Alınamadı';
+  }
+  drawQueue();
+  ping();
+}
+
+async function outputBlob(h) {
+  const outs = Object.values(h?.outputs || {}).flatMap((o) => [...(o.videos || []), ...(o.images || []), ...(o.gifs || [])]);
+  const f = outs.find((x) => /\.mp4$/i.test(x.filename));
+  if (!f) throw new Error('Çıktı bulunamadı');
+  const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder || '', type: f.type || 'output' });
+  return new Blob([await (await fetch(`${API}/view?${q}`)).blob()], { type: 'video/mp4' });
+}
+
+async function markSeen(pid) {
+  seen.add(pid);
+  await dbPut('kv', [...seen].slice(-500), 'seenPids');
+}
+
+// uygulama kapalıyken biten ya da sırada bekleyen işleri toparlar
+async function resync() {
+  try {
+    const [hist, q] = await Promise.all([api('/history?max_items=64'), api('/queue')]);
+    for (const [pid, h] of Object.entries(hist)) {
+      const mine = h.prompt?.[3]?.editlab;
+      if (!mine || seen.has(pid) || !h.status?.completed || jobs.some((j) => j.pid === pid)) continue;
+      try {
+        const blob = await outputBlob(h);
+        await addMedia(blob, mine.label, 'gen', { pid, prompt: mine.prompt });
+        await markSeen(pid);
+      } catch {}
+    }
+    for (const [list, state] of [[q.queue_running, 'run'], [q.queue_pending, 'queued']]) {
+      for (const e of list || []) {
+        const pid = e[1], x = e[3]?.editlab;
+        if (!x || jobs.some((j) => j.pid === pid)) continue;
+        jobs.push({ pid, label: x.label, prompt: x.prompt, state, status: state === 'run' ? 'Üretiliyor' : 'Sırada', pct: 0, decode: x.decode, stages: x.stages, t0: Date.now() });
+      }
+    }
+    drawQueue();
+  } catch {}
+}
+
+async function generate() {
+  const st = $('#g-status');
+  const prompt = buildPrompt();
+  if (!$('#g-prompt').value.trim()) return setStatus(st, 'Ne görmek istediğini yaz.', 'err');
+  if (model === 'hq' && !slots.start) return setStatus(st, 'Kaliteli model için başlangıç fotoğrafı seç.', 'err');
+  setStatus(st, '');
+  const s = settings();
+  const words = $('#g-prompt').value.trim().split(/\s+/).slice(0, 5).join(' ');
+  const label = `${words}${words.length > 30 ? '' : ''} · ${s.sec} sn`;
+  $('#g-go').disabled = true;
+  try {
+    const up = async (id) => {
+      const m = media.get(id), blob = await mediaBlob(id);
+      const fd = new FormData();
+      fd.append('image', blob, 'editlab_' + id + (m.name.match(/\.[a-z0-9]+$/i)?.[0] || '.png'));
+      fd.append('overwrite', 'true');
+      return (await api('/upload/image', { method: 'POST', body: fd })).name;
+    };
+    const img = slots.start ? await up(slots.start) : null;
+    const end = model === 'hq' && slots.end ? await up(slots.end) : null;
+    const { g, decode, stages } = model === 'hq' ? graph14(prompt, s, img, end) : graph5(prompt, s, img);
+    socket();
+    const { prompt_id } = await api('/prompt', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: { editlab: { label, prompt, decode, stages } } }),
+    });
+    const busy = jobs.some((j) => j.state === 'run' || j.state === 'queued');
+    jobs.push({ pid: prompt_id, label, prompt, state: 'queued', status: busy ? 'Sırada' : 'Başlıyor', pct: 0, decode, stages, t0: Date.now() });
+    drawQueue();
+  } catch (err) {
+    console.error(err);
+    setStatus(st, 'Gönderilemedi: ' + err.message, 'err');
+  } finally {
+    $('#g-go').disabled = !online;
+  }
+}
+
+function setSlot(k, id) {
+  const m = media.get(id);
+  if (!m) return;
+  if (m.kind !== 'image') return toast('Buraya fotoğraf koyabilirsin');
+  slots[k] = id;
+  refresh();
+}
+
+export async function initGenerate() {
+  seen = new Set((await dbGet('kv', 'seenPids')) || []);
+  document.querySelectorAll('#g-model button').forEach((b) => (b.onclick = () => { model = b.dataset.m; refresh(); }));
+  ['#g-ratio', '#g-res', '#g-dur'].forEach((id) => ($(id).onchange = refresh));
+  for (const k of ['start', 'end']) {
+    const el = $('#g-' + k);
+    el.onclick = () => { pickFor = k; $('#g-slot-file').click(); };
+    el.ondragover = (e) => { if (e.dataTransfer.types.includes('text/editlab-media') || e.dataTransfer.types.includes('Files')) { e.preventDefault(); el.classList.add('drop'); } };
+    el.ondragleave = () => el.classList.remove('drop');
+    el.ondrop = async (e) => {
+      e.preventDefault(); el.classList.remove('drop');
+      const id = e.dataTransfer.getData('text/editlab-media');
+      if (id) return setSlot(k, id);
+      const f = e.dataTransfer.files[0];
+      if (f?.type.startsWith('image/')) setSlot(k, (await addMedia(f, f.name, 'up')).id);
+    };
+  }
+  $('#g-slot-file').onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f && pickFor) setSlot(pickFor, (await addMedia(f, f.name, 'up')).id);
+  };
+  $('#g-gpt').onclick = () => {
+    const d = $('#g-prompt').value.trim();
+    if (!d) return setStatus($('#g-status'), 'Önce Türkçe ne istediğini yaz.', 'err');
+    const sel = (id) => $(id).selectedOptions[0].text;
+    copy(`${RULES}\n\n---\nİstek: ${d}\nKamera: ${sel('#g-cam')}\nIşık: ${sel('#g-light')}\nTarz: ${sel('#g-style')}\nSüre: ${sel('#g-dur')}`);
+    setStatus($('#g-status'), 'Kopyalandı. ChatGPT’ye yapıştır, gelen İngilizce metni kutuya koy.', 'ok');
+  };
+  $('#g-go').onclick = generate;
+  on('media', refresh);
+  refresh();
+  drawQueue();
+  await ping();
+  temp();
+  if (online) resync();
+  setInterval(ping, 5000);
+  setInterval(temp, 3000);
+}
