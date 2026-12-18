@@ -23,6 +23,8 @@ Rules:
 - Reply with ONLY the final prompt inside a single code block, nothing else.`;
 }
 let model = 'hq';
+const have = { hq: true, fast: true }; // bu bilgisayarda kurulu modeller
+let checked = false;
 const slots = { start: null, end: null }; // mediaId
 let pickFor = null;
 const clientId = 'editlab-' + Math.random().toString(36).slice(2);
@@ -43,6 +45,7 @@ async function ping() {
     el.lastChild.textContent = run ? `Üretiliyor ${run.pct ? Math.round(run.pct * 100) + '%' : ''}` : 'Hazır';
     el.title = (s.devices?.[0]?.name || '').replace(/^cuda:\d+\s*/, '').replace(/ : .*/, '');
     socket();
+    if (!checked) checkModels();
   } catch {
     online = false;
     el.className = 'engine off';
@@ -81,8 +84,25 @@ function estimate(s) {
   return x < 90 ? `~${Math.round(x)} sn` : `~${Math.round(x / 60)} dk`;
 }
 
+// kurulumda seçilmeyen modeli kapatır
+async function checkModels() {
+  try {
+    const list = (k) => api('/models/' + k).catch(() => []);
+    const [unet, diff] = await Promise.all([list('unet_gguf'), list('diffusion_models')]);
+    checked = true;
+    have.hq = unet.some((f) => /A14B-HighNoise/i.test(f)) && unet.some((f) => /A14B-LowNoise/i.test(f));
+    have.fast = diff.some((f) => /ti2v_5B/i.test(f));
+    if (!have[model]) model = have.hq ? 'hq' : 'fast';
+    refresh();
+  } catch {}
+}
+
 function refresh() {
-  document.querySelectorAll('#g-model button').forEach((b) => b.classList.toggle('on', b.dataset.m === model));
+  document.querySelectorAll('#g-model button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.m === model);
+    b.disabled = !have[b.dataset.m];
+    b.title = have[b.dataset.m] ? '' : 'Bu model bu bilgisayarda kurulu değil';
+  });
   $('#g-end-wrap').hidden = model !== 'hq';
   $('#g-model-note').textContent = model === 'hq'
     ? 'İnsanlı ve hareketli sahneler için. Başlangıç fotoğrafı gerekir.'

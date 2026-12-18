@@ -163,6 +163,7 @@ svg { display: block; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line2); background: var(--field); border-radius: 8px; padding: 3px; flex: none; }
 .seg button { height: 30px; border: 0; border-radius: 6px; background: transparent; color: #85858e; font-weight: 500; }
 .seg button:hover { color: var(--text); }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
 .seg button.on { background: var(--sel); color: var(--hi); box-shadow: 0 1px 2px rgba(0,0,0,.4), inset 0 0 0 1px #3a3a42; }
 .note { margin: -6px 0 0; color: var(--dim); font-size: 12px; line-height: 1.5; }
 .frames2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }

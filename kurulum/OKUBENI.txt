@@ -1,0 +1,20 @@
+﻿CUTLOOM KURULUMU
+================
+
+1. Bu klasördeki "Cutloom-Kurulum.bat" dosyasına çift tıkla.
+   Windows "bilgisayarınız korundu" derse: "Ek bilgi" > "Yine de çalıştır".
+2. Kurulum bilgisayarını kontrol eder, hangi modelleri istediğini sorar:
+     1) Hepsi (önerilen)   ~41 GB indirme
+     2) Sadece Kaliteli    ~30 GB
+     3) Sadece Hızlı       ~19 GB
+3. Bitince masaüstündeki Cutloom simgesine çift tıkla.
+
+Gerekenler
+- NVIDIA ekran kartı (en az 6 GB, 8 GB önerilir) ve güncel sürücü
+- Kaliteli model için en az 32 GB RAM
+- Seçime göre 25-50 GB boş disk
+- İnternet (sadece kurulumda; altyazı ilk kullanımda küçük bir model indirir)
+
+Kurulum yeri: C:\Users\<kullanıcı>\Cutloom
+İndirme koparsa .bat dosyasını yeniden çalıştır, kaldığı yerden devam eder.
+Kaldırmak için o klasörü ve masaüstündeki kısayolu silmen yeterli.
