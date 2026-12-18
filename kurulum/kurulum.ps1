@@ -59,11 +59,13 @@ if (-not $smi) {
   Uyari "Video üretimi için NVIDIA ekran kartı gerekir. Kurgu kısmı yine de çalışır."
   $cuda = 0; $vram = 0
 } else {
-  $g = (& nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits | Select-Object -First 1).Split(',')
+  $g = (& nvidia-smi --query-gpu=name,memory.total,driver_version,compute_cap --format=csv,noheader,nounits | Select-Object -First 1).Split(',')
   $vram = [math]::Round([double]$g[1] / 1024, 1)
-  $cuda = 0
-  $m = [regex]::Match((& nvidia-smi | Out-String), 'CUDA Version:\s*([\d.]+)')
-  if ($m.Success) { $cuda = [double]$m.Groups[1].Value }
+  $surum = [double](($g[2].Trim() -split '\.')[0])
+  $mimari = [double]$g[3].Trim()
+  # CUDA 13 derlemesi 580 ve üstü sürücü ister; 50 serisi (mimari 12) eski derlemeyle çalışmaz
+  $cuda = if ($surum -ge 580) { 13 } else { 12 }
+  if ($cuda -lt 13 -and $mimari -ge 12) { Uyari "Ekran kartı sürücün eski ($($g[2].Trim())). NVIDIA App'ten sürücüyü güncelle, sonra kurulumu yeniden çalıştır."; Read-Host "   Çıkmak için Enter"; exit 1 }
   Bilgi "Ekran kartı: $($g[0].Trim()) ($vram GB)"
 }
 $ram = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
