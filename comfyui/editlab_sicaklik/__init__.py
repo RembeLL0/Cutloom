@@ -1,13 +1,13 @@
 """EditLab sıcaklık koruması.
 Ekran kartını birkaç saniyede bir okur; sınır aşılırsa çalışan üretimi durdurur.
-GET /editlab/gpu -> {"temp": 71, "util": 98, "max": 81, "limit": 85, "stops": 0}
+GET /editlab/gpu -> {"temp": 71, "util": 98, "max": 81, "limit": 90, "stops": 0}
 """
 import os, subprocess, threading, time
 import server
 import nodes  # noqa: F401  (ComfyUI yüklenme sırası için)
 from aiohttp import web
 
-LIMIT = int(os.environ.get("EDITLAB_TEMP_LIMIT", "85"))
+LIMIT = int(os.environ.get("EDITLAB_TEMP_LIMIT", "90"))
 STATE = {"temp": None, "util": None, "max": 0, "limit": LIMIT, "stops": 0}
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 

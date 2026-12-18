@@ -43,7 +43,7 @@ Kaliteli (14B), [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF) eklentisi
 - `loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors` ve `..._low_noise.safetensors`
 - `vae/wan_2.1_vae.safetensors`
 
-Sıcaklık koruması için `comfyui/editlab_sicaklik` klasörü ComfyUI'nin `custom_nodes` klasörüne kopyalanmalı. Kart 85°C'yi geçince üretimi durdurur. Sınır `EDITLAB_TEMP_LIMIT` ortam değişkeniyle değiştirilebilir.
+Sıcaklık koruması için `comfyui/editlab_sicaklik` klasörü ComfyUI'nin `custom_nodes` klasörüne kopyalanmalı. Kart 90°C'yi geçince üretimi durdurur. Sınır `EDITLAB_TEMP_LIMIT` ortam değişkeniyle değiştirilebilir.
 
 ComfyUI şu şekilde başlatılmalı (sayfanın bağlanabilmesi için):
 
