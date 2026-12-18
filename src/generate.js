@@ -1,6 +1,6 @@
 import { $, esc, copy, setStatus, toast } from './util.js';
 import { API, api, CAM, LIGHT, STYLE, SIZES, graph5, graph14 } from './comfy.js';
-import { media, mediaBlob, addMedia } from './library.js';
+import { media, mediaBlob, mediaUrl, addMedia } from './library.js';
 import { on, emit } from './state.js';
 import { dbGet, dbPut } from './db.js';
 
@@ -113,6 +113,7 @@ function drawQueue() {
     if (j.state === 'done' && j.mediaId && media.has(j.mediaId)) {
       act('Önizle', () => emit('preview-media', j.mediaId));
       act('Zaman çizelgesine ekle', () => emit('add-to-timeline', j.mediaId));
+      act('Devam ettir', () => continueFrom(j.mediaId));
     }
     if (j.state === 'done' || j.state === 'err') act('Listeden kaldır', () => { jobs.splice(jobs.indexOf(j), 1); drawQueue(); });
     if (!qa.children.length) qa.remove();
@@ -256,6 +257,46 @@ function setSlot(k, id) {
   refresh();
 }
 
+
+// videonun son karesini yeni üretimin başlangıç fotoğrafı yapar
+async function lastFrame(id) {
+  const v = document.createElement('video');
+  v.muted = true; v.preload = 'auto';
+  v.src = await mediaUrl(id);
+  await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error('Video açılamadı')); });
+  v.currentTime = Math.max(0, v.duration - 0.05);
+  await new Promise((ok) => { v.onseeked = ok; });
+  await new Promise((ok) => requestAnimationFrame(() => ok()));
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+
+export async function continueFrom(id) {
+  const m = media.get(id);
+  if (!m || m.kind !== 'video') return toast('Devam ettirmek için bir video seç');
+  try {
+    const blob = await lastFrame(id);
+    const base = m.name.replace(/\.[a-z0-9]+$/i, '').replace(/ · \d+ sn$/, '');
+    const rec = await addMedia(blob, `${base} · son kare.png`, 'gen', { from: id });
+    model = 'hq';
+    slots.start = rec.id;
+    slots.end = null;
+    if (m.w && m.h) $('#g-ratio').value = m.w > m.h * 1.2 ? '16:9' : m.h > m.w * 1.2 ? '9:16' : '1:1';
+    emit('tab', 'gen');
+    refresh();
+    const p = $('#g-prompt');
+    p.value = '';
+    p.placeholder = 'Sonra ne olsun? Örn: adam bardağı alıp kameraya doğru yürür';
+    p.focus();
+    setStatus($('#g-status'), 'Son kare başlangıca kondu. Sonra ne olacağını yaz ve üret.', 'ok');
+  } catch (err) {
+    console.error(err);
+    toast('Son kare alınamadı: ' + err.message);
+  }
+}
+
 export async function initGenerate() {
   seen = new Set((await dbGet('kv', 'seenPids')) || []);
   document.querySelectorAll('#g-model button').forEach((b) => (b.onclick = () => { model = b.dataset.m; refresh(); }));
@@ -287,6 +328,7 @@ export async function initGenerate() {
   };
   $('#g-go').onclick = generate;
   on('media', refresh);
+  on('continue', continueFrom);
   refresh();
   drawQueue();
   await ping();

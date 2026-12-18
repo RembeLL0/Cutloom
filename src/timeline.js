@@ -148,6 +148,7 @@ async function setMode(m, id) {
     const rec = media.get(id);
     $('#media-name').textContent = rec?.name || '';
     $('#media-add').textContent = rec?.kind === 'audio' ? 'Müzik olarak ekle' : 'Zaman çizelgesine ekle';
+    $('#media-cont').hidden = rec?.kind !== 'video';
     $('#stage-empty').hidden = true;
     const u = await url(id);
     if (rec?.kind === 'image') { pv().hidden = true; pi().src = u; pi().hidden = false; }
@@ -396,6 +397,7 @@ export function initTimeline() {
   };
   $('#media-add').onclick = () => previewId && addToTimeline(previewId);
   $('#media-back').onclick = () => setMode('project');
+  $('#media-cont').onclick = () => previewId && emit('continue', previewId);
 
   const tv = $('#tl-video');
   tv.ondragover = (e) => { if (e.dataTransfer.types.includes('text/editlab-media')) { e.preventDefault(); tv.classList.add('drop'); } };
